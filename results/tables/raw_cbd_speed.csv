@@ -1,0 +1,17 @@
+service,year,day,mph,trips
+fhvhv,2023,weekday,7.96479,1.91246e+07
+fhvhv,2024,weekday,7.77926,1.87092e+07
+fhvhv,2025,weekday,7.80781,1.79327e+07
+fhvhv,2026,weekday,7.46915,1.44499e+07
+fhvhv,2023,weekend,8.29422,7.53285e+06
+fhvhv,2024,weekend,8.12441,7.17018e+06
+fhvhv,2025,weekend,8.35872,6.60593e+06
+fhvhv,2026,weekend,7.96782,5.65313e+06
+yellow,2023,weekday,7.59238,8.21144e+06
+yellow,2024,weekday,7.21394,8.13596e+06
+yellow,2025,weekday,7.19538,7.93776e+06
+yellow,2026,weekday,6.7821,5.8926e+06
+yellow,2023,weekend,8.14773,2.7074e+06
+yellow,2024,weekend,7.6622,2.76452e+06
+yellow,2025,weekend,7.90898,2.64632e+06
+yellow,2026,weekend,7.52153,1.92352e+06

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.DS_Store
+.env
+
+# Raw TLC downloads (deleted after aggregation) and the aggregate tables
+# (~0.5 GB, rebuilt with `nyccp aggregate`). Small reference files and
+# everything under results/ are committed.
+data/raw/
+data/agg/
+data/derived/*.duckdb
+data/agg_all_yellow/

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyccp"
+version = "0.1.0"
+description = "Who paid for New York City's congestion pricing? A difference-in-differences study of 1.09 billion taxi and Uber/Lyft trips, 2023-2026."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Zijian Qiu" }]
+dependencies = [
+    "duckdb==2.0.1",  # pinned: the trip sample uses DuckDB hash()
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "requests>=2.32",
+    "geopandas>=1.0",
+    "pyogrio>=0.9",
+    "shapely>=2.0",
+    "pyfixest>=0.30",
+    "statsmodels>=0.14",
+    "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+ask = ["anthropic>=2.0", "pydantic>=2.6"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+nyccp = "nyccp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

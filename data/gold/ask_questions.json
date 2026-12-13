@@ -1,0 +1,194 @@
+[
+ {
+  "id": 1,
+  "category": "lookup",
+  "question": "How many taxi zones are inside the congestion relief zone?",
+  "gold_sql": "SELECT count(*) FROM zones WHERE class = 'cbd'"
+ },
+ {
+  "id": 2,
+  "category": "lookup",
+  "question": "How many taxi zones are in each class (cbd, boundary, outside)?",
+  "gold_sql": "SELECT class, count(*) FROM zones GROUP BY class"
+ },
+ {
+  "id": 3,
+  "category": "aggregate",
+  "question": "Which borough has the most residents? Give the borough and its population.",
+  "gold_sql": "SELECT borough, sum(population) FROM zones GROUP BY borough ORDER BY 2 DESC LIMIT 1"
+ },
+ {
+  "id": 4,
+  "category": "aggregate",
+  "question": "How many Uber/Lyft trips were there in 2024?",
+  "gold_sql": "SELECT sum(trips) FROM zone_day WHERE service = 'fhvhv' AND year(date) = 2024"
+ },
+ {
+  "id": 5,
+  "category": "join",
+  "question": "How many yellow taxi trips started in Manhattan in March 2025?",
+  "gold_sql": "SELECT sum(d.trips) FROM zone_day d JOIN zones z ON z.zone = d.pu_zone\n     WHERE d.service = 'yellow' AND z.borough = 'Manhattan'\n       AND d.date BETWEEN DATE '2025-03-01' AND DATE '2025-03-31'"
+ },
+ {
+  "id": 6,
+  "category": "aggregate",
+  "question": "How much did Uber/Lyft riders pay in CBD fees in calendar year 2025, in total?",
+  "gold_sql": "SELECT sum(cbd_fee) FROM zone_day WHERE service = 'fhvhv' AND year(date) = 2025"
+ },
+ {
+  "id": 7,
+  "category": "ratio",
+  "question": "What is the average CBD fee per charged yellow taxi trip from 2025-01-05 through the latest date in the data?",
+  "gold_sql": "SELECT sum(cbd_fee) / sum(trips_charged) FROM zone_day WHERE service = 'yellow' AND date >= DATE '2025-01-05'"
+ },
+ {
+  "id": 8,
+  "category": "ratio",
+  "question": "What share of Uber/Lyft trips in 2025 paid the CBD fee? Give a fraction between 0 and 1.",
+  "gold_sql": "SELECT sum(trips_charged) / sum(trips) FROM zone_day WHERE service = 'fhvhv' AND year(date) = 2025"
+ },
+ {
+  "id": 9,
+  "category": "comparison",
+  "question": "What was the average speed in mph of yellow taxi trips that start and end in the CBD, picked up between 8:00 and 8:59 on weekdays, in 2024 and in 2025 after congestion pricing began? One row per year.",
+  "gold_sql": "SELECT year(date) AS yr, sum(miles) / (sum(secs) / 3600) AS mph FROM class_hour\n     WHERE service = 'yellow' AND pu_class = 'cbd' AND do_class = 'cbd' AND hour = 8 AND isodow(date) <= 5\n       AND (year(date) = 2024 OR date BETWEEN DATE '2025-01-05' AND DATE '2025-12-31')\n     GROUP BY yr"
+ },
+ {
+  "id": 10,
+  "category": "ranking",
+  "question": "Which 5 pickup zones outside the CBD sent the most Uber/Lyft trips into the CBD in 2025? Give zone names and trip counts.",
+  "gold_sql": "SELECT z.zone_name, sum(d.trips) AS trips FROM zone_day d JOIN zones z ON z.zone = d.pu_zone\n     WHERE d.service = 'fhvhv' AND z.class = 'outside' AND d.do_class = 'cbd' AND year(d.date) = 2025\n     GROUP BY z.zone_name ORDER BY trips DESC LIMIT 5"
+ },
+ {
+  "id": 11,
+  "category": "join",
+  "question": "What did an Uber/Lyft rider pay on average, excluding tips, for a trip from JFK Airport to Midtown Center during weekday peak hours in 2025?",
+  "gold_sql": "SELECT sum(o.rider_total) / sum(o.trips) FROM od_month o\n     JOIN zones p ON p.zone = o.pu_zone JOIN zones d ON d.zone = o.do_zone\n     WHERE o.service = 'fhvhv' AND p.zone_name = 'JFK Airport' AND d.zone_name = 'Midtown Center'\n       AND o.period = 'weekday_peak' AND o.month LIKE '2025-%'"
+ },
+ {
+  "id": 12,
+  "category": "comparison",
+  "question": "What was average driver pay per Uber/Lyft trip in calendar years 2024 and 2025? One row per year.",
+  "gold_sql": "SELECT year(date) AS yr, sum(driver_pay) / sum(trips) FROM zone_day\n     WHERE service = 'fhvhv' AND year(date) IN (2024, 2025) GROUP BY yr"
+ },
+ {
+  "id": 13,
+  "category": "aggregate",
+  "question": "How many trips did Uber and Lyft each provide in 2025?",
+  "gold_sql": "SELECT company, sum(trips) FROM class_hour WHERE company IN ('uber', 'lyft') AND year(date) = 2025 GROUP BY company"
+ },
+ {
+  "id": 14,
+  "category": "ranking",
+  "question": "Which calendar month had the most yellow taxi trips in the whole dataset? Give the year, the month number and the trip count.",
+  "gold_sql": "SELECT year(date) AS y, month(date) AS m, sum(trips) AS trips FROM zone_day WHERE service = 'yellow'\n     GROUP BY y, m ORDER BY trips DESC LIMIT 1"
+ },
+ {
+  "id": 15,
+  "category": "ratio",
+  "question": "What was the average tip per yellow taxi trip in 2024?",
+  "gold_sql": "SELECT sum(tips) / sum(trips) FROM zone_day WHERE service = 'yellow' AND year(date) = 2024"
+ },
+ {
+  "id": 16,
+  "category": "ratio",
+  "question": "How long, in minutes, did Uber/Lyft riders wait on average for a pickup inside the CBD in 2025?",
+  "gold_sql": "SELECT sum(d.wait_secs) / sum(d.trips_with_wait) / 60 FROM zone_day d JOIN zones z ON z.zone = d.pu_zone\n     WHERE d.service = 'fhvhv' AND z.class = 'cbd' AND year(d.date) = 2025"
+ },
+ {
+  "id": 17,
+  "category": "join",
+  "question": "For each borough except EWR, how many Uber/Lyft trips per resident started there in 2025?",
+  "gold_sql": "WITH t AS (SELECT z.borough, sum(d.trips) AS trips FROM zone_day d JOIN zones z ON z.zone = d.pu_zone\n               WHERE d.service = 'fhvhv' AND year(d.date) = 2025 GROUP BY z.borough),\n          p AS (SELECT borough, sum(population) AS pop FROM zones GROUP BY borough)\n     SELECT t.borough, t.trips / p.pop FROM t JOIN p USING (borough) WHERE t.borough <> 'EWR'"
+ },
+ {
+  "id": 18,
+  "category": "policy",
+  "question": "By what percentage did Uber/Lyft trips from outside the CBD into the CBD change from 2024 to 2025 (calendar years)?",
+  "gold_sql": "SELECT (sum(trips) FILTER (WHERE year(d.date) = 2025) / sum(trips) FILTER (WHERE year(d.date) = 2024) - 1) * 100\n     FROM zone_day d JOIN zones z ON z.zone = d.pu_zone\n     WHERE d.service = 'fhvhv' AND z.class = 'outside' AND d.do_class = 'cbd'"
+ },
+ {
+  "id": 19,
+  "category": "policy",
+  "question": "By what percentage did Uber/Lyft trips with both ends outside the CBD change from 2024 to 2025 (calendar years)?",
+  "gold_sql": "SELECT (sum(trips) FILTER (WHERE year(d.date) = 2025) / sum(trips) FILTER (WHERE year(d.date) = 2024) - 1) * 100\n     FROM zone_day d JOIN zones z ON z.zone = d.pu_zone\n     WHERE d.service = 'fhvhv' AND z.class = 'outside' AND d.do_class = 'outside'"
+ },
+ {
+  "id": 20,
+  "category": "join",
+  "question": "Which income quintile of pickup zones sent the most Uber/Lyft trips into the CBD in 2025? Give the quintile and the trip count.",
+  "gold_sql": "SELECT z.income_quintile, sum(d.trips) AS trips FROM zone_day d JOIN zones z ON z.zone = d.pu_zone\n     WHERE d.service = 'fhvhv' AND z.class = 'outside' AND d.do_class = 'cbd' AND year(d.date) = 2025\n       AND z.income_quintile IS NOT NULL\n     GROUP BY z.income_quintile ORDER BY trips DESC LIMIT 1"
+ },
+ {
+  "id": 21,
+  "category": "aggregate",
+  "question": "What is the population-weighted average of zone median household income inside the CBD and outside it? Use only zones with a known income.",
+  "gold_sql": "SELECT class, sum(median_income * population) / sum(population) FROM zones\n     WHERE class IN ('cbd', 'outside') AND median_income IS NOT NULL GROUP BY class"
+ },
+ {
+  "id": 22,
+  "category": "ranking",
+  "question": "At which pickup hour of the day did yellow taxis carry the most trips in 2025?",
+  "gold_sql": "SELECT hour, sum(trips) AS trips FROM class_hour WHERE service = 'yellow' AND year(date) = 2025 GROUP BY hour ORDER BY trips DESC LIMIT 1"
+ },
+ {
+  "id": 23,
+  "category": "ratio",
+  "question": "What was the average distance in miles of Uber/Lyft trips with both ends in the CBD in 2025?",
+  "gold_sql": "SELECT sum(miles) / sum(trips) FROM class_hour WHERE service = 'fhvhv' AND pu_class = 'cbd' AND do_class = 'cbd' AND year(date) = 2025"
+ },
+ {
+  "id": 24,
+  "category": "aggregate",
+  "question": "How much did yellow taxi riders pay in total in 2024, excluding tips?",
+  "gold_sql": "SELECT sum(rider_total) FROM zone_day WHERE service = 'yellow' AND year(date) = 2024"
+ },
+ {
+  "id": 25,
+  "category": "ratio",
+  "question": "What fraction of all yellow taxi trips in 2025 were picked up at LaGuardia Airport?",
+  "gold_sql": "SELECT sum(d.trips) FILTER (WHERE z.zone_name = 'LaGuardia Airport') / sum(d.trips)\n     FROM zone_day d JOIN zones z ON z.zone = d.pu_zone WHERE d.service = 'yellow' AND year(d.date) = 2025"
+ },
+ {
+  "id": 26,
+  "category": "time",
+  "question": "On average, how many Uber/Lyft trips were there per day on weekends and on weekdays in 2024? Label the rows 'weekend' and 'weekday'.",
+  "gold_sql": "WITH daily AS (SELECT date, sum(trips) AS trips FROM zone_day WHERE service = 'fhvhv' AND year(date) = 2024 GROUP BY date)\n     SELECT CASE WHEN isodow(date) >= 6 THEN 'weekend' ELSE 'weekday' END AS day_type, avg(trips) FROM daily GROUP BY day_type"
+ },
+ {
+  "id": 27,
+  "category": "ranking",
+  "question": "Among zones outside the CBD with at least 10,000 residents, which has the highest share of households without a car?",
+  "gold_sql": "SELECT zone_name, share_no_vehicle FROM zones WHERE class = 'outside' AND population >= 10000\n     ORDER BY share_no_vehicle DESC NULLS LAST LIMIT 1"
+ },
+ {
+  "id": 28,
+  "category": "time",
+  "question": "On which date in 2024 did yellow taxis carry the fewest trips, and how many?",
+  "gold_sql": "SELECT date, sum(trips) AS trips FROM zone_day WHERE service = 'yellow' AND year(date) = 2024 GROUP BY date ORDER BY trips LIMIT 1"
+ },
+ {
+  "id": 29,
+  "category": "policy",
+  "question": "What was the average speed in mph of Uber/Lyft trips from the CBD to zones outside it during weekday peak hours in 2025?",
+  "gold_sql": "SELECT sum(o.miles) / (sum(o.secs) / 3600) FROM od_month o\n     JOIN zones p ON p.zone = o.pu_zone JOIN zones d ON d.zone = o.do_zone\n     WHERE o.service = 'fhvhv' AND p.class = 'cbd' AND d.class = 'outside'\n       AND o.period = 'weekday_peak' AND o.month LIKE '2025-%'"
+ },
+ {
+  "id": 30,
+  "category": "time",
+  "question": "How much did riders of all services pay in CBD fees in each month of 2025? Give the month number and the total.",
+  "gold_sql": "SELECT month(date) AS m, sum(cbd_fee) FROM zone_day WHERE year(date) = 2025 GROUP BY m"
+ },
+ {
+  "id": 31,
+  "category": "unanswerable",
+  "question": "How many Citi Bike trips started in the CBD in 2025?",
+  "gold_sql": null
+ },
+ {
+  "id": 32,
+  "category": "unanswerable",
+  "question": "What was the average household income of Uber riders who travelled into the CBD in 2025?",
+  "gold_sql": null
+ }
+]
