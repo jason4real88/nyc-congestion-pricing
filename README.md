@@ -1,5 +1,7 @@
 # Who Paid for NYC Congestion Pricing?
 
+**[Interactive explorer](https://jason4real88.github.io/nyc-congestion-pricing/)**: a zone map, the event studies, the findings table, effects by neighbourhood income, and SQL over the trip roll-ups in your browser (DuckDB-WASM).
+
 Since 5 January 2025, Uber/Lyft trips that start, end or pass through Manhattan below 60th Street (the central business district, CBD) carry a $1.50 congestion fee, and yellow-taxi trips $0.75. This project uses every yellow-taxi and Uber/Lyft trip from January 2023 to October 2026 (1.09 billion trips) to ask four things: what the fee did to trips, speeds and prices; how much of it riders paid; which neighbourhoods changed how they travel; and whose trips the fee money comes from. A third part puts a Claude-based assistant in front of the data so the same questions can be asked in plain English, and scores it against hand-checked answers.
 
 ## Findings
@@ -119,6 +121,7 @@ nyccp db           # DuckDB views over the aggregates
 nyccp analyze      # every estimate, table and figure in results/ (several hours on a laptop)
 nyccp analyze --income-only   # just the income-dependent parts, after re-running `nyccp income`
 pytest -q          # unit tests, including recovery of known effects from simulated data
+python analysis/build_site.py   # data files for the explorer in docs/ (GitHub Pages)
 
 export ANTHROPIC_API_KEY=...   # only for the commands below
 nyccp ask "How much did Uber/Lyft riders pay in CBD fees in 2025?"

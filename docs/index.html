@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who Paid for NYC Congestion Pricing? · Interactive explorer</title>
+<meta name="description" content="Explore 1.09 billion NYC taxi and Uber/Lyft trips before and after congestion pricing: a zone map, difference-in-differences estimates, effects by neighbourhood income, and SQL in the browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <p class="eyebrow">Interactive explorer · NYC TLC trip records, Jan 2023 – Oct 2026</p>
+  <h1>Who paid for NYC congestion pricing?</h1>
+  <p class="lede">Since 5 January 2025, taxi and Uber/Lyft trips that touch Manhattan below 60th Street (the CBD) carry a fee of $0.75 or $1.50. This page lets you explore what happened to 1.09 billion trips: where they fell, what riders paid, and which neighbourhoods changed most.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#map-section">Zone map</a>
+    <a href="#effects">Effects over time</a>
+    <a href="#findings">Findings table</a>
+    <a href="#income">By neighbourhood income</a>
+    <a href="#sql-section">SQL in your browser</a>
+    <a href="https://github.com/jason4real88/nyc-congestion-pricing">Code and method on GitHub ↗</a>
+  </nav>
+  <div class="tiles" id="tiles" aria-live="polite"></div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="map-section">
+    <h2>Zone map</h2>
+    <p class="sub">Raw change in trips for each of the 263 taxi zones, comparing the same calendar months with 2024. This is description, not the causal estimate: it includes the citywide trend. The <a href="#effects">effects</a> below net that out. Click a zone for its monthly history.</p>
+    <div class="controls">
+      <div class="control">Service <div class="seg" id="c-service"></div></div>
+      <div class="control">Measure <select id="c-measure"></select></div>
+      <div class="control">Compare <div class="seg" id="c-period"></div></div>
+      <div class="control">Find a zone <input type="search" id="c-find" list="zone-names" placeholder="e.g. Astoria" autocomplete="off"></div>
+      <datalist id="zone-names"></datalist>
+    </div>
+    <div class="map-grid">
+      <div>
+        <div id="map" role="img" aria-label="Map of NYC taxi zones coloured by the selected measure"></div>
+        <div class="legend" id="map-legend"></div>
+        <p class="warn" id="yellow-note" hidden>Yellow cabs: metered trips only, from a 1-in-40 sample of trips (each counted 40 times). In 2025 many outer-borough yellow trips moved to non-metered fares, so outer-borough yellow declines partly reflect that, not the fee.</p>
+      </div>
+      <div class="detail" id="detail">
+        <p class="empty">Click a zone on the map, or search for one, to see its monthly trips.</p>
+      </div>
+    </div>
+    <details>
+      <summary>Show the map as a table</summary>
+      <div class="scroll"><table class="data" id="zone-table"></table></div>
+    </details>
+  </section>
+
+  <section class="card" id="effects">
+    <h2>Effects over time</h2>
+    <p class="sub">Difference-in-differences event study: each month's difference from the same month of 2024 (grey), for trips that touch the CBD relative to trips that never enter it, with 95% confidence intervals. 2023 shows any trend that was already under way before the fee.</p>
+    <div class="controls">
+      <div class="control">Service <div class="seg" id="e-service"></div></div>
+      <div class="control">Outcome <div class="seg" id="e-outcome"></div></div>
+    </div>
+    <div class="ev-grid" id="ev-grid"></div>
+  </section>
+
+  <section class="card" id="findings">
+    <h2>Findings table</h2>
+    <p class="sub">The headline estimates, relative to trips that never enter the CBD. "Beyond trend" is the 2025 change minus the change already under way between 2023 and 2024; where the two readings differ, the truth is probably between them.</p>
+    <div class="controls">
+      <div class="control">Service <div class="seg" id="f-service"></div></div>
+      <div class="control">Estimate <div class="seg" id="f-quantity"></div></div>
+    </div>
+    <div class="scroll" style="max-height:none"><table class="data" id="findings-table"></table></div>
+  </section>
+
+  <section class="card" id="income">
+    <h2>By neighbourhood income</h2>
+    <p class="sub">Neighbourhoods outside the CBD grouped into fifths by median household income (ACS 2020–2024), each about a fifth of residents. Uber/Lyft only: the yellow-cab sample is too thin to split this way.</p>
+    <div class="two-col">
+      <div>
+        <h3>Change in trips into the CBD, relative to the same neighbourhoods' other trips</h3>
+        <div class="controls"><div class="control">Estimate <div class="seg" id="q-quantity"></div></div></div>
+        <div id="quintile-chart"></div>
+      </div>
+      <div>
+        <h3>CBD fees paid per resident per year</h3>
+        <p class="note" style="margin:0 0 10px">Taxi and Uber/Lyft trips to and from the CBD, January 2025 – October 2026.</p>
+        <div id="incidence-chart"></div>
+      </div>
+    </div>
+    <p class="note">Neighbourhood income is not rider income, and richer neighbourhoods also tend to be closer to the CBD.</p>
+  </section>
+
+  <section class="card" id="sql-section">
+    <h2>SQL in your browser</h2>
+    <p class="sub">Query monthly and daily roll-ups of every trip with <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a>. Nothing is sent to a server: the database runs in this tab. The first run downloads the engine (several MB) and reads only the columns your query needs.</p>
+    <div class="sql-grid">
+      <div>
+        <div id="examples"></div>
+        <textarea id="sql" spellcheck="false" aria-label="SQL query"></textarea>
+        <div style="margin-top:8px; display:flex; align-items:center; flex-wrap:wrap">
+          <button class="primary" id="run">Run query</button>
+          <span class="status" id="sql-status">Ctrl/⌘ + Enter also runs it.</span>
+        </div>
+        <div class="error" id="sql-error" hidden></div>
+        <div class="scroll" id="sql-result-wrap" style="margin-top:10px" hidden><table class="data" id="sql-result"></table></div>
+      </div>
+      <div class="schema" id="schema"></div>
+    </div>
+
+    <h3 style="margin-top:22px">How well does Claude turn questions into SQL?</h3>
+    <p class="note" style="margin:0 0 10px">The project's plain-English assistant (<code>nyccp ask</code>) writes DuckDB SQL from a question, with safety checks, and was scored on 32 hand-checked questions. Below is every question with the SQL each model wrote. Those questions ran against the full daily tables, which are too large to ship here; the ones that only use <code>zones</code> can be re-run above.</p>
+    <div class="filters">
+      <div class="seg" id="a-model"></div>
+      <div class="seg" id="a-filter"></div>
+    </div>
+    <div class="scroll" style="max-height:520px; padding:0 10px" id="ask-list"></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Data: <a href="https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page">NYC TLC trip records</a>, the <a href="https://data.ny.gov/Transportation/MTA-Central-Business-District-Geofence-Beginning-J/srxy-5nxn">MTA CBD geofence</a> and the <a href="https://www.census.gov/programs-surveys/acs/">ACS 2020–2024</a>. Every number on this page is read from tables in the <a href="https://github.com/jason4real88/nyc-congestion-pricing">project repository</a> (built by <code>analysis/build_site.py</code>); nothing is re-estimated in the browser. Built by <a href="https://jason4real88.github.io/">Zijian Qiu</a>.</p>
+</footer>
+
+<div class="tooltip" id="tooltip" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
